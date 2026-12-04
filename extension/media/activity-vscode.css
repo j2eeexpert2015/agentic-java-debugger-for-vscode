@@ -1,0 +1,30 @@
+/*
+ * The VS Code layer, loaded after activity-app.css (the page shared with the Eclipse plugin and the HTML report), so
+ * that file stays as the report module has it. Like the IntelliJ recorder's layer (activity-intellij.css): only the
+ * backgrounds and the fonts follow the IDE, here through VS Code's documented webview theme variables, so the page
+ * follows every colour theme (light, dark, high contrast). Text colours, lines and badges stay as in activity-app.css.
+ */
+:root{--sans:var(--vscode-font-family,'Segoe UI',system-ui,sans-serif);
+  --mono:var(--vscode-editor-font-family,Consolas,'Cascadia Mono',ui-monospace,monospace);
+  --bg:var(--vscode-editor-background,#1E1E1E);--panel:var(--vscode-sideBar-background,#252526);
+  --panel2:var(--vscode-editorWidget-background,#2D2D30)}
+body.light{--bg:var(--vscode-editor-background,#FFFFFF);--panel:var(--vscode-sideBar-background,#F3F3F3);
+  --panel2:var(--vscode-editorWidget-background,#FFFFFF)}
+/* As in the IntelliJ layer: with another UI font, the folded Agent details line must not push the page sideways. */
+#ag .p1sum{width:0}
+#avbar .avtabs{flex-wrap:wrap;overflow:visible}
+
+/* The program start as VS Code reports it (observe/launchSteps.ts), above the page while a start is under way and for
+   a minute after it: never a frozen "Starting for 38 s". The clocks are the page's own. */
+#vslaunch{margin:6px 10px 0;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);
+  font:400 12px/1.45 var(--sans)}
+#vslaunch[hidden]{display:none}
+#vslaunch .hd{font-weight:600;color:var(--muted);margin-bottom:2px}
+#vslaunch .row{display:grid;grid-template-columns:16px 1fr max-content;gap:2px 8px;align-items:baseline}
+#vslaunch .row .ic{text-align:center}
+#vslaunch .row.running .ic{animation:vsblink 1.2s ease-in-out infinite}
+#vslaunch .row.failed{color:var(--bad,#f14c4c)}
+#vslaunch .row .tm{color:var(--muted);font-family:var(--mono)}
+#vslaunch .row .nt{grid-column:2 / 4;color:var(--muted)}
+@keyframes vsblink{0%,100%{opacity:.35}50%{opacity:1}}
+body.still #vslaunch .row.running .ic{animation:none}

@@ -1,0 +1,18 @@
+# Only dist/, media/, server/, skill/ and the manifest files go into the .vsix.
+src/**
+test/**
+test-fixtures/**
+out/**
+scripts/**
+node_modules/**
+.vscode/**
+.vscode-test/**
+.vscode-test.mjs
+esbuild.mjs
+tsconfig.json
+**/*.map
+**/*.ts
+*.vsix
+try-out.properties*
+.gitignore
+package-lock.json

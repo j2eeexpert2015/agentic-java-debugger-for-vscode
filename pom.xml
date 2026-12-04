@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Agentic Debugger for Java (VS Code): builds the two Java modules the extension ships.
+  report      - event model, Agent Activity page, HTML report (copied from agentic-debugger-for-eclipse, 30 Nov 2026)
+  mcp-server  - the MCP server the agent starts (copied from agentic-debugger-for-eclipse, with the VS Code additions)
+  The extension itself (extension/) is built with npm; extension/scripts/try-out.cmd runs both.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>org.learningfromexperience</groupId>
+    <artifactId>agentic-java-debugger-for-vscode</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>Agentic Debugger for Java (VS Code)</name>
+
+    <modules>
+        <module>report</module>
+        <module>mcp-server</module>
+    </modules>
+</project>

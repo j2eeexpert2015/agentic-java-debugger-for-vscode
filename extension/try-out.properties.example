@@ -1,0 +1,6 @@
+# Copy to try-out.properties (never committed) and set your machine's values.
+# The Java project the try-out opens in VS Code, e.g. a module of agentic-debugging-demo-applications.
+demoFolder=C:\All_GitHub_Desktop\agentic-debugging-demo-applications\java-debugging-demo
+# Optional: the folder of VS Code (the one with Code.exe), when "code" is not on the PATH and VS Code is not in the
+# usual install folders (%LOCALAPPDATA%\Programs\Microsoft VS Code, %ProgramFiles%\Microsoft VS Code).
+# vscodeFolder=C:\Users\you\AppData\Local\Programs\Microsoft VS Code

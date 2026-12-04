@@ -1,0 +1,63 @@
+# Every push to a work branch and every pull request into main, on Windows only: builds the Java modules with their
+# unit tests, runs the extension's unit tests (no VS Code needed), type-checks and packages the .vsix, and keeps the
+# .vsix as a build artifact. The tests inside a real VS Code run by hand for now (docs/local-commands.md, 2c).
+name: Build and test
+
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: windows / Node 22 / JDK 21
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Java modules with their unit tests (report, mcp-server)
+        shell: pwsh
+        run: mvn -B -ntp clean package
+
+      - name: Install the extension's build tools
+        working-directory: extension
+        run: npm install --no-audit --no-fund
+
+      - name: Extension unit tests (vscode-unit-tests-without-vscode)
+        working-directory: extension
+        run: npm run test:unit
+
+      - name: Package (vscode-package-check)
+        working-directory: extension
+        shell: pwsh
+        run: |
+          npm run package
+          npx vsce ls | Tee-Object -Variable files
+          if (-not ($files -match 'server[\\/]agentic-debugger-mcp\.jar')) { throw 'The .vsix has no MCP server jar' }
+          if ($files -match '(^|[\\/])src[\\/]') { throw 'Sources leaked into the .vsix' }
+
+      - name: Keep the .vsix
+        uses: actions/upload-artifact@v4
+        with:
+          name: agentic-debugger-java-vsix
+          path: extension/agentic-debugger-java.vsix
+          if-no-files-found: error

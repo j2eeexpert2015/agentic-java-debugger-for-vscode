@@ -1,0 +1,226 @@
+{
+  "name": "agentic-debugger-java",
+  "displayName": "Agentic Debugger for Java",
+  "description": "Lets AI agents such as Claude Code and GitHub Copilot debug Java in VS Code's real debugger, safely, with a live view and a report of every step.",
+  "version": "1.1.1",
+  "preview": true,
+  "publisher": "learningfromexperience",
+  "author": {
+    "name": "Ayan Dutta"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/j2eeexpert2015/agentic-java-debugger-for-vscode"
+  },
+  "bugs": {
+    "url": "https://github.com/j2eeexpert2015/agentic-java-debugger-for-vscode/issues"
+  },
+  "engines": {
+    "vscode": "^1.101.0"
+  },
+  "categories": [
+    "Debuggers",
+    "AI"
+  ],
+  "keywords": [
+    "java",
+    "debugger",
+    "agent",
+    "mcp",
+    "claude code",
+    "copilot",
+    "spring boot"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "extensionDependencies": [
+    "vscjava.vscode-java-debug"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "The Agentic Debugger starts and debugs the project's code, which VS Code allows only in trusted folders."
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "agenticDebugger.setUp",
+        "title": "Set Up",
+        "category": "Agentic Debugger"
+      },
+      {
+        "command": "agenticDebugger.removeSetUp",
+        "title": "Remove Setup",
+        "category": "Agentic Debugger"
+      },
+      {
+        "command": "agenticDebugger.checkSetUp",
+        "title": "Check Setup",
+        "category": "Agentic Debugger"
+      },
+      {
+        "command": "agenticDebugger.setUpCopilot",
+        "title": "Set Up GitHub Copilot",
+        "category": "Agentic Debugger"
+      },
+      {
+        "command": "agenticDebugger.removeCopilotSetup",
+        "title": "Remove GitHub Copilot Setup",
+        "category": "Agentic Debugger"
+      },
+      {
+        "command": "agenticDebugger.showActivity",
+        "title": "Show Agent Activity",
+        "category": "Agentic Debugger"
+      },
+      {
+        "command": "agenticDebugger.openReport",
+        "title": "Open Report",
+        "category": "Agentic Debugger"
+      },
+      {
+        "command": "agenticDebugger.terminate",
+        "title": "Terminate Investigation",
+        "category": "Agentic Debugger"
+      },
+      {
+        "command": "agenticDebugger.showLog",
+        "title": "Show Log",
+        "category": "Agentic Debugger"
+      }
+    ],
+    "configuration": {
+      "title": "Agentic Debugger",
+      "properties": {
+        "agenticDebugger.bridgePort": {
+          "type": "integer",
+          "default": 8766,
+          "minimum": 1024,
+          "maximum": 65535,
+          "scope": "machine",
+          "markdownDescription": "Local port (127.0.0.1 only) on which the MCP server reaches this VS Code window. Eclipse uses 8765, so both can run at the same time. After a change, run **Agentic Debugger: Set Up** again and reload the window."
+        },
+        "agenticDebugger.javaHome": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "markdownDescription": "Java 21 or later that runs the MCP server. Empty: the Java of `java.jdt.ls.java.home`, then `JAVA_HOME`, then `java` on the PATH."
+        },
+        "agenticDebugger.liveView.openOnStart": {
+          "type": "boolean",
+          "default": true,
+          "description": "Open Agent Activity by itself when an agent starts an investigation."
+        },
+        "agenticDebugger.investigationLeaseMinutes": {
+          "type": "integer",
+          "default": 10,
+          "minimum": 1,
+          "maximum": 1440,
+          "description": "An investigation whose agent sends no command for this long is cleaned up automatically (its own breakpoints removed, its own program ended)."
+        },
+        "agenticDebugger.agentTools": {
+          "type": "string",
+          "default": "ours",
+          "enum": [
+            "ours",
+            "debugmcp",
+            "copilotJava"
+          ],
+          "enumDescriptions": [
+            "The agent uses this extension's vscode-debugger tools: investigations, cleanup of only its own breakpoints and programs, live view and report.",
+            "Planned (later delivery): the agent uses DebugMCP's tools and this extension only records what happens.",
+            "Planned (later delivery): Copilot uses the Debugger for Java's own tools and this extension only records what happens."
+          ],
+          "markdownDescription": "Which debugger tools the agent uses on top of VS Code's Java debugger. Only **ours** works in this preview; the other two are planned and are reported by **Agentic Debugger: Check Setup**."
+        }
+      }
+    },
+    "walkthroughs": [
+      {
+        "id": "agenticDebugger.start",
+        "title": "Get started with the Agentic Debugger for Java",
+        "description": "Let Claude Code debug your Java program in VS Code's debugger.",
+        "steps": [
+          {
+            "id": "prerequisites",
+            "title": "Check what is needed",
+            "description": "Java 21 or later, the Extension Pack for Java and the Claude Code command-line tool.\n[Check Setup](command:agenticDebugger.checkSetUp)",
+            "media": {
+              "markdown": "media/walkthrough/prerequisites.md"
+            },
+            "completionEvents": [
+              "onCommand:agenticDebugger.checkSetUp"
+            ]
+          },
+          {
+            "id": "setup",
+            "title": "Connect Claude Code",
+            "description": "Registers the debugger with Claude Code and installs its skill. Shows exactly what it writes first.\n[Set Up](command:agenticDebugger.setUp)",
+            "media": {
+              "markdown": "media/walkthrough/setup.md"
+            },
+            "completionEvents": [
+              "onCommand:agenticDebugger.setUp"
+            ]
+          },
+          {
+            "id": "copilot",
+            "title": "Connect GitHub Copilot (optional)",
+            "description": "Offers the debugger tools to Copilot, installs the skill for Copilot and, if you want, an \"Agentic Debugger\" agent in this workspace.\n[Set Up GitHub Copilot](command:agenticDebugger.setUpCopilot)",
+            "media": {
+              "markdown": "media/walkthrough/copilot.md"
+            },
+            "completionEvents": [
+              "onCommand:agenticDebugger.setUpCopilot"
+            ]
+          },
+          {
+            "id": "first-investigation",
+            "title": "Run a first investigation",
+            "description": "Open a terminal in your Java project, start `claude` and describe a bug. Agent Activity opens by itself.\n[Show Agent Activity](command:agenticDebugger.showActivity)",
+            "media": {
+              "markdown": "media/walkthrough/first-investigation.md"
+            },
+            "completionEvents": [
+              "onCommand:agenticDebugger.showActivity"
+            ]
+          }
+        ]
+      }
+    ],
+    "mcpServerDefinitionProviders": [
+      {
+        "id": "agenticDebugger.vscodeDebugger",
+        "label": "Agentic Debugger for Java (vscode-debugger)"
+      }
+    ]
+  },
+  "scripts": {
+    "assets": "node scripts/copy-assets.mjs",
+    "build": "node esbuild.mjs",
+    "build:production": "node esbuild.mjs --production",
+    "compile-tests": "tsc -p ./",
+    "typecheck": "tsc -p ./ --noEmit",
+    "test:unit": "npm run compile-tests && node --test out/test/unit/*.test.js",
+    "test:vscode": "npm run assets && npm run build && npm run compile-tests && vscode-test",
+    "package": "npm run typecheck && vsce package --skip-license --out agentic-debugger-java.vsix",
+    "vscode:prepublish": "npm run assets && npm run build:production"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^20.17.0",
+    "@types/vscode": "1.101.0",
+    "@vscode/test-cli": "^0.0.11",
+    "@vscode/test-electron": "^2.5.2",
+    "@vscode/vsce": "^3.6.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.0"
+  }
+}

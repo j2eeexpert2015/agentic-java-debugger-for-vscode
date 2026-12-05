@@ -26,7 +26,7 @@ export interface LaunchView {
 }
 
 /** Spring Boot's line when the application is ready: "Started OrdersApplication in 4.217 seconds (process running for 5.1)". */
-const SPRING_STARTED = /Started (\S+) in ([\d.]+) seconds/;
+export const SPRING_STARTED = /Started (\S+) in ([\d.]+) seconds/;
 /** The embedded web server's port, as Spring Boot prints it. */
 const WEB_PORT = /(?:Tomcat|Jetty|Undertow|Netty) started on port[s]?\s*\(?(\d+)/i;
 
@@ -106,14 +106,14 @@ export class LaunchSteps {
     switch (event.kind) {
       case 'process':
         this.view.rows.splice(this.view.rows.length - 1, 0,
-          { label: `Process ${event.pid} running in the debugger`, state: 'info', at: now, until: now });
+          { label: `Process ${event.pid} running in the debugger`, state: 'done', at: now, until: now });
         this.changed();
         break;
       case 'output': {
         const port = WEB_PORT.exec(event.text);
         if (port) {
           this.view.rows.splice(this.view.rows.length - 1, 0,
-            { label: `Web server listening on port ${port[1]}`, state: 'info', at: now, until: now });
+            { label: `Web server listening on port ${port[1]}`, state: 'done', at: now, until: now });
           this.changed();
         }
         const started = SPRING_STARTED.exec(event.text);

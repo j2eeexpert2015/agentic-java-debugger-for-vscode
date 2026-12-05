@@ -26,3 +26,5 @@ As in `report/ORIGIN.md`: the Eclipse repository is never changed from here; eve
 | 4 Dec 2026 | `SessionReport.java` | Reports without a project folder go to `<AGENTDEBUG_TOKEN_DIR>/reports` (VS Code: `~/.vscode-agentdebug/reports`); a constructor with that folder | VS Code reports landed in `~/.eclipse-agentdebug` |
 | 4 Dec 2026 | `ActivityForwarder.java` | Class comment only (merge of both sides' notes) | Merge |
 | 4 Dec 2026 | `pom.xml` | Surefire `user.home` = `target/test-home` | Tests never write into the real home folder |
+| 5 Dec 2026 | `SessionReport.java`, `DebugMcpServer.java`, `SessionReportTest.java` (SR-U21) | `wait_for_stop` reason `READY`: title "Waiting for a breakpoint: program ready, none reached yet"; the tool text names it | VS Code ends the wait when the program prints that it is ready (fix round 1c) |
+| 5 Dec 2026 | `SessionReport.java`, `SessionReportTest.java` (SR-U22) | A breakpoint reply's `projectLocation` is the report folder until a launch names one (`fromBreakpoint`); breakpoint calls print no "Project folder" line | A failed start sent the report to the home folder (try-out 5 Dec) |

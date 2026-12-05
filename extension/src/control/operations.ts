@@ -40,7 +40,13 @@ export interface FrameInfo {
 /** Eclipse's placeholder for "no method returned yet"; tells the agent nothing. */
 const NO_RETURN_VALUE = 'no method return value';
 const STACK_LIMIT = 60;
-const START_TIMEOUT_MS = 115_000;
+/**
+ * How long a start may take before it fails. Longer than the bridge's 120 s: the agent then gets BRIDGE_TIMEOUT and
+ * reads the result with get_bridge_operation. After a restart of Windows the Java debugger took almost 3 minutes to
+ * resolve the main class (try-out 5 Dec); with 115 s the start failed while the program came up anyway. Below the
+ * dispatcher's 300 s abandon time, so the operation still ends with its own result.
+ */
+const START_TIMEOUT_MS = 280_000;
 const END_WAIT_MS = 5_000;
 
 export interface OperationsSettings {
@@ -348,8 +354,9 @@ export class Operations implements vscode.Disposable {
     this.validType(typeName);
     const bp = await this.breakpoints.set(typeName, line, investigation?.id ?? null);
     if (investigation && bp.created) investigation.recordBreakpoint(bp.typeName, bp.lineNumber);
+    // projectLocation: where the report goes when the investigation never launches anything (a failed start).
     return ok({ typeName: bp.typeName, lineNumber: bp.lineNumber, projectName: bp.projectName, created: bp.created,
-      owner: bp.owner });
+      owner: bp.owner, projectLocation: projectOf(bp.file).folder });
   }
 
   private async setConditional(p: string[], tracepoint: boolean): Promise<string> {
@@ -461,7 +468,12 @@ export class Operations implements vscode.Disposable {
     if (filters?.enabled && filters.patterns.length > 0) {
       configuration.stepFilters = { ...(base.stepFilters ?? {}), skipClasses: filters.patterns };
     }
-    const started = this.sessions.expect(marker, START_TIMEOUT_MS);
+    // A session that still arrives after the start failed belongs to no investigation: it is stopped again, so the
+    // agent's failed start leaves nothing running (try-out 5 Dec: it kept running, and Resume was refused).
+    const started = this.sessions.expect(marker, START_TIMEOUT_MS, (late) => {
+      this.log(`${what}: its debug session arrived after the start had failed; stopping it again`);
+      void vscode.debug.stopDebugging(late.session).then(undefined, () => undefined);
+    });
     this.steps.begin(String(base.name), what);
     let accepted: boolean;
     try {
@@ -480,7 +492,9 @@ export class Operations implements vscode.Disposable {
     const session = await started;
     if (!session) {
       this.steps.failed(`no debug session within ${START_TIMEOUT_MS / 1000} s`);
-      throw new BridgeError(`The debug session of ${what} did not start within ${START_TIMEOUT_MS / 1000} s`);
+      throw new BridgeError(`The debug session of ${what} did not start within ${START_TIMEOUT_MS / 1000} s. If VS Code `
+        + 'still starts it, the Agentic Debugger stops it again. Check the Java status in the status bar (the Java '
+        + 'project may still be loading), then call start_java_application again.');
     }
     this.steps.started(session.id);
     this.steps.returned();
@@ -832,7 +846,17 @@ export class Operations implements vscode.Disposable {
     if (timeout < 0 || timeout > 60_000) throw new BridgeError('timeout must be 0-60000 ms');
     const session = this.sessions.byName(name, true);
     if (!session) throw new BridgeError(`Debug launch not found: ${name}`);
-    const outcome = await session.waitForStop(timeout);
+    const calledAt = Date.now();
+    let outcome = await session.waitForStop(timeout);
+    // A test run goes on to its breakpoints by itself: a Spring Boot test's "Started" line is no reason to stop waiting.
+    if (!outcome.stop && outcome.ready && this.junit.get(name)) {
+      outcome = await session.waitForStop(Math.max(0, timeout - (Date.now() - calledAt)));
+    }
+    if (!outcome.stop && outcome.ready) {
+      return ok({ stopped: false, reason: 'READY', launchName: name, ready: outcome.ready,
+        hint: 'The program printed that it is ready and has not paused yet. Send the request (or whatever runs the '
+          + 'code you are investigating) now, then call wait_for_stop again.' });
+    }
     if (!outcome.stop) {
       // A JUnit debug run that ended: its result comes with the reply, as in Eclipse (no extra call).
       const testResult = outcome.terminated && this.junit.get(name) ? await this.junit.resultOnEnd(name) : undefined;
@@ -858,11 +882,17 @@ export class Operations implements vscode.Disposable {
     let locals: Array<{ name: string; type: string | null; value: string | null }> = [];
     let localsNote: string | undefined;
     if (stack.frames.length > 0) {
-      try {
-        locals = (await this.locals(session, stack.frames[0].id)).slice(0, 50)
-          .map((v) => ({ name: v.name, type: v.type ?? null, value: clip(v.value, 300) }));
-      } catch (failure) {
-        localsNote = `Local variables not available: ${(failure as Error)?.message ?? String(failure)}`;
+      // One retry: right after a stop the Java debugger can time out on its first JDWP reply ("Timeout occurred
+      // while waiting for packet N", try-out 5 Dec); the agent's own get_frame_variables then worked.
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        try {
+          locals = (await this.locals(session, stack.frames[0].id)).slice(0, 50)
+            .map((v) => ({ name: v.name, type: v.type ?? null, value: clip(v.value, 300) }));
+          localsNote = undefined;
+          break;
+        } catch (failure) {
+          localsNote = `Local variables not available: ${(failure as Error)?.message ?? String(failure)}`;
+        }
       }
     }
     const reason = stopReason(stop.reason);

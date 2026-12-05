@@ -1,10 +1,10 @@
-// Unit tests (no VS Code): launcher text, Claude Code entry checks, skill copy, output window. SU-U1 to SU-U6.
+// Unit tests (no VS Code): launcher text, Claude Code entry checks, skill copy, output window, Claude's per-folder Disable. SU-U1 to SU-U7.
 import { strict as assert } from 'node:assert';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { addArguments, isCurrent, parseEntry } from '../../src/agents/claude';
+import { addArguments, disabledFolders, isCurrent, parseEntry } from '../../src/agents/claude';
 import { launcherCurrent, launcherText, writeLauncher } from '../../src/setup/launcher';
 import { installSkill, removeSkill, skillCurrent } from '../../src/agents/skill';
 import { OutputWindow } from '../../src/observe/outputWindow';
@@ -85,4 +85,21 @@ test('SU-U6 output window: full text up to 8000 characters, then head, marker an
   const text = w.text();
   assert.ok(text.startsWith('x'.repeat(3000) + 'y'.repeat(1000) + '\n[... 8000 characters omitted ...]\n'));
   assert.ok(text.endsWith('z'.repeat(4000)));
+});
+
+test('SU-U7 Claude /mcp Disable: found per folder in ~/.claude.json (any separators, Windows case) and at top level', () => {
+  const json = JSON.stringify({
+    mcpServers: { 'vscode-debugger': {} },
+    projects: {
+      'C:/All_GitHub_Desktop/agentic-debugging-demo-applications': { disabledMcpServers: ['vscode-debugger'] },
+      'C:/Other': { disabledMcpServers: ['eclipse-debugger'] },
+      'C:/NotOpen': { disabledMcpServers: ['vscode-debugger'] },
+    },
+  });
+  const folders = ['c:\\All_GitHub_Desktop\\agentic-debugging-demo-applications\\', 'C:\\Other'];
+  assert.deepEqual(disabledFolders(json, folders, true), [folders[0]]);
+  assert.deepEqual(disabledFolders(json, folders, false), [], 'other systems compare exactly');
+  assert.deepEqual(disabledFolders(JSON.stringify({ disabledMcpServers: ['vscode-debugger'] }), folders, true), ['(all folders)']);
+  assert.deepEqual(disabledFolders('not json', folders, true), []);
+  assert.deepEqual(disabledFolders(JSON.stringify({ projects: { x: null } }), folders, true), []);
 });

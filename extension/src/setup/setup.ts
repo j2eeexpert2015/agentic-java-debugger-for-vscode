@@ -4,9 +4,10 @@
 
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import * as vscode from 'vscode';
-import { getEntry, isCurrent, failedToConnect, register, runClaude, unregister } from '../agents/claude';
+import { disabledFolders, getEntry, isCurrent, failedToConnect, register, runClaude, unregister } from '../agents/claude';
 import { agentFile, copilotSkillFolder, isOurAgent, removeAgent, writeAgent } from '../agents/copilot';
 import { DEBUGMCP_EXTENSION, listedServers, otherDebuggers } from '../agents/otherServers';
 import { installSkill, removeSkill, skillCurrent, skillFolder } from '../agents/skill';
@@ -31,6 +32,15 @@ export interface SetupContext {
 }
 
 const WINDOWS = process.platform === 'win32';
+
+/** Folders where Claude Code has our server disabled (~/.claude.json, read only); [] when the file is missing. */
+function claudeDisabled(folders: string[]): string[] {
+  try {
+    return disabledFolders(readFileSync(join(homedir(), '.claude.json'), 'utf8'), folders, WINDOWS);
+  } catch {
+    return [];
+  }
+}
 
 function sha256(path: string): string {
   return createHash('sha256').update(readFileSync(path)).digest('hex');
@@ -251,7 +261,14 @@ export class SetupManager {
     else if (!claude.entry) bad(`Claude Code has no "${SERVER_NAME}" entry: run Agentic Debugger: Set Up`);
     else if (!isCurrent(claude.entry, launcher, WINDOWS)) bad(`Claude Code entry "${SERVER_NAME}" does not start ${launcher}: run Set Up`);
     else if (failedToConnect(claude.entry)) bad(`Claude Code cannot start "${SERVER_NAME}" (${claude.entry.status}); see the log`);
-    else good(`Claude Code entry "${SERVER_NAME}"${claude.entry.status ? ` (${claude.entry.status})` : ''}`);
+    else {
+      // /mcp "Disable" is kept per folder in ~/.claude.json and "claude mcp get" still reports Connected for it
+      const off = claudeDisabled((vscode.workspace.workspaceFolders ?? []).map((f) => f.uri.fsPath));
+      if (off.length > 0) {
+        bad(`Claude Code has "${SERVER_NAME}" disabled for ${off.join(', ')}: in claude type /mcp, pick ${SERVER_NAME}, `
+          + 'choose Enable, then start claude again');
+      } else good(`Claude Code entry "${SERVER_NAME}"${claude.entry.status ? ` (${claude.entry.status})` : ''}`);
+    }
 
     if (skillCurrent(this.bundledSkill, skillFolder())) good(`Skill ${skillFolder()}`);
     else bad(`Skill missing or out of date in ${skillFolder()}: run Set Up`);

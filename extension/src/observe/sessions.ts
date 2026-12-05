@@ -10,6 +10,7 @@
 
 import * as vscode from 'vscode';
 import { EventLog } from './events';
+import { SPRING_STARTED } from './launchSteps';
 import { OutputWindow } from './outputWindow';
 
 export const DEBUG_TYPE = 'java';
@@ -27,6 +28,8 @@ export interface Stop {
 export interface WaitOutcome {
   stop?: Stop;
   terminated: boolean;
+  /** The program printed that it is ready (Spring Boot's "Started ..." line) during this wait, with no stop. */
+  ready?: string;
 }
 
 export type StopVerdict = 'keep' | 'skip';
@@ -38,6 +41,10 @@ export class JavaSession {
   /** Stops not yet reported by wait_for_stop, oldest first. */
   private readonly pending: Stop[] = [];
   private readonly waiters = new Set<() => void>();
+  /** When the program printed that it is ready (Spring Boot's "Started ..." line), and that line. */
+  private readyAt: number | undefined;
+  private readyLine: string | undefined;
+  private readyReported = false;
   private readonly suspendedThreads = new Set<number>();
   private allSuspended = false;
   readonly stdout = new OutputWindow();
@@ -146,6 +153,14 @@ export class JavaSession {
     else if (category === 'stderr') this.stderr.append(text);
     else this.console.append(text);
     this.events?.add({ kind: 'output', at: Date.now(), session: this.id, category, text });
+    if (this.readyAt === undefined) {
+      const started = SPRING_STARTED.exec(text);
+      if (started) {
+        this.readyAt = Date.now();
+        this.readyLine = `Started ${started[1]} in ${started[2]} seconds`;
+        this.wake();
+      }
+    }
   }
 
   private push(stop: Stop): void {
@@ -209,14 +224,23 @@ export class JavaSession {
 
   /**
    * The next stop not reported yet, waiting up to timeoutMillis for one. Each stop is reported once, including one
-   * that happened just before the call. TERMINATED when the session ended without another stop.
+   * that happened just before the call. TERMINATED when the session ended without another stop. Ends early, once,
+   * when the program prints that it is ready during the wait (ready is set).
    */
   async waitForStop(timeoutMillis: number): Promise<WaitOutcome> {
-    const deadline = Date.now() + timeoutMillis;
+    const calledAt = Date.now();
+    const deadline = calledAt + timeoutMillis;
     for (;;) {
       const stop = this.pending.shift();
       if (stop) return { stop, terminated: false };
       if (this.terminated) return { terminated: true };
+      // The program became ready while this wait ran (once per program): nothing can stop it before the agent
+      // sends its request, so the wait ends now instead of running out its time (VS Code try-out, 5 Dec: 25 s).
+      // A ready line printed before the call does not count: the agent may already have sent its request.
+      if (!this.readyReported && this.readyAt !== undefined && this.readyAt >= calledAt) {
+        this.readyReported = true;
+        return { terminated: false, ready: this.readyLine };
+      }
       const left = deadline - Date.now();
       if (left <= 0) return { terminated: false };
       await new Promise<void>((resolve) => {
@@ -308,10 +332,15 @@ export class SessionRegistry implements vscode.DebugAdapterTrackerFactory, vscod
   }
 
   /** Resolves with the session of a launch that carries this marker, once it has started. */
-  expect(marker: string, timeoutMillis: number): Promise<JavaSession | undefined> {
+  /**
+   * The session started with this marker, or undefined after timeoutMillis. When late is given, a session that still
+   * arrives after the timeout goes to late (VS Code may finish a slow start after the agent's call failed).
+   */
+  expect(marker: string, timeoutMillis: number, late?: (session: JavaSession) => void): Promise<JavaSession | undefined> {
     return new Promise((resolve) => {
       const timer = setTimeout(() => {
-        this.expected.delete(marker);
+        if (late) this.expected.set(marker, late);
+        else this.expected.delete(marker);
         resolve(undefined);
       }, timeoutMillis);
       this.expected.set(marker, (session) => {

@@ -343,7 +343,7 @@ class ActivityPageTest {
         assertTrue(head.contains("<b>eclipse-debugger</b> <span class=\"ver\">0.1.0</span> <span class=\"said\""),
                 "the skill name and its version apart: " + head);
         assertTrue(head.contains("<span class=\"k\">Effort</span><span class=\"v none\">not stated</span>"), head);
-        assertTrue(head.contains("Reported by the agent itself; Eclipse cannot verify it"), head);
+        assertTrue(head.contains("Reported by the agent itself; the debugger cannot verify it"), head);
         assertTrue(head.contains("<b>After it finishes:</b> the agent&#39;s own breakpoints are removed")
                 || head.contains("<b>After it finishes:</b> the agent's own breakpoints are removed"), head);
         assertFalse(head.contains("NORMAL"), "no mode names on the page: " + head);

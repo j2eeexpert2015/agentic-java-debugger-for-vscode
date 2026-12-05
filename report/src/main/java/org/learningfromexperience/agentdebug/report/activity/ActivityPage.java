@@ -557,7 +557,7 @@ public final class ActivityPage {
         out.append("</div>");
         if (model != null || effort != null || skill != null)
             out.append("<div class=\"dby-key\">").append(SAID)
-                    .append(" Reported by the agent itself; Eclipse cannot verify it</div>");
+                    .append(" Reported by the agent itself; the debugger cannot verify it</div>");
         out.append("<div class=\"dby-more\">");
         String after = afterFinish(inv.mode());
         if (after != null) out.append("<div><b>After it finishes:</b> ").append(html(after)).append("</div>");
@@ -1084,7 +1084,7 @@ public final class ActivityPage {
                 .append(" · Skill ").append(skill == null ? "none reported" : skill + " " + SAID)
                 .append(" · Effort ").append(effort == null ? "not stated" : effort + " " + SAID).append("  \n");
         if (model != null || effort != null || skill != null)
-            out.append(SAID).append(" reported by the agent itself; Eclipse cannot verify it  \n");
+            out.append(SAID).append(" reported by the agent itself; the debugger cannot verify it  \n");
         String after = afterFinish(inv.mode());
         if (after != null) out.append("**After it finishes:** ").append(after).append("  \n");
         if (inv.startedAt() != null) out.append("**Started:** ").append(dateTime(inv.startedAt(), zone)).append("  \n");

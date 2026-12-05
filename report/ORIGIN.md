@@ -27,5 +27,6 @@
 | 4 Dec 2026 | `resources/.../activity-app.js` | `isVS()`, `ideName()`, `stopLabel()`: with `M.ide` other than Eclipse, `hostText()` names "VS Code extension", "Bridge · Java debugger (DAP)", "Java debugger", "DAP event"; `hostLinks()` the same; "Stopped in VS Code", "nothing more happens in VS Code", "VS Code ended the investigation", "VS Code cannot verify them"; the stop button reads **Terminate**; call-log routes shorten "VS Code extension" to "extension" | Try-out 30 Nov: the live view said "Eclipse plugin / Bridge · JDT debugger"; Ayan wants the button named Terminate | Possibly (Eclipse also chose "Terminate" on 29 Nov) |
 | 4 Dec 2026 | `test/.../ActivityAppLiveModelTest.java` | ALM-U1 with the builds line; ALM-U4 (host IDE) | Same | No |
 | 4 Dec 2026 | `pom.xml` | Surefire `user.home` = `target/test-home` | Tests never write into the real home folder (sample reports appeared in `~/.eclipse-agentdebug/reports` after 1a) | Yes |
+| 5 Dec 2026 | `.../activity/ActivityPage.java`, `test/.../ActivityPageTest.java` | "Reported by the agent itself; Eclipse cannot verify it" → "…; the debugger cannot verify it" (header and Markdown) | The VS Code report said "Eclipse" (try-out 5 Dec) | Yes (neutral for both) |
 
 Apart from these rows, no copied file has been changed.

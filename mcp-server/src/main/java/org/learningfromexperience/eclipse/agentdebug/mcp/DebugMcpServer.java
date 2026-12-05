@@ -500,7 +500,8 @@ public class DebugMcpServer {
                         + "native method after a pause). Event-based: reports the thread that actually stopped. "
                         + "Each stop is reported once, including a stop that happened just before this call, so call it "
                         + "right after start_*, RESUME or a step. Returns stopped=false with reason TIMEOUT or TERMINATED "
-                        + "otherwise; when a JUnit run ended, TERMINATED also gives testResult (result, counts, first failure "
+                        + "otherwise, or READY (VS Code) when the program printed during the wait that it is ready: then "
+                        + "send the request that runs the code and call wait_for_stop again; when a JUnit run ended, TERMINATED also gives testResult (result, counts, first failure "
                         + "with expected, actual and location). Does not resume or change anything. Prefer this over wait_for_debug_pause + "
                         + "get_debug_threads + get_stack_frames + get_frame_variables.",
                 Map.of("launchName",str(),"timeoutSeconds",integer()), List.of("launchName","timeoutSeconds"),

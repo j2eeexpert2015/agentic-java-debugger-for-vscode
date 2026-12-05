@@ -117,6 +117,10 @@ final class SessionReport {
     private final Path fallback;
     /** Location of the Eclipse project each open investigation launched, as returned by the plugin. */
     private final Map<String, Path> projects = new HashMap<>();
+    /** Investigations whose folder so far comes from a breakpoint; a launch's folder replaces it. */
+    private final Set<String> fromBreakpoint = new java.util.HashSet<>();
+    private static final Set<String> BREAKPOINT_TOOLS =
+            Set.of("set_breakpoint", "set_conditional_breakpoint", "set_tracepoint");
     /** The exact prompt sent to the agent, when a test harness knows it; otherwise null. */
     private final String exactPrompt;
     private final PrintStream log;
@@ -454,8 +458,20 @@ final class SessionReport {
         String launch = Json.str(reply.get("launchName"));
         if (LAUNCH.contains(tool) && launch != null) launchOwner.put(launch, id);
         String location = Json.str(reply.get("projectLocation"));
-        if (LAUNCH.contains(tool) && location != null && !location.isBlank() && !projects.containsKey(id)) {
-            try { projects.put(id, Path.of(location)); } catch (RuntimeException invalid) { /* fallback folder */ }
+        if (LAUNCH.contains(tool) && location != null && !location.isBlank()
+                && (!projects.containsKey(id) || fromBreakpoint.contains(id))) {
+            try {
+                projects.put(id, Path.of(location));
+                fromBreakpoint.remove(id);
+            } catch (RuntimeException invalid) { /* fallback folder */ }
+        }
+        // VS Code (fix round 1c): a breakpoint's project is the folder until a launch names one, so an investigation
+        // whose start failed still writes its report into the project, not the home folder (try-out 5 Dec).
+        if (BREAKPOINT_TOOLS.contains(tool) && location != null && !location.isBlank() && !projects.containsKey(id)) {
+            try {
+                projects.put(id, Path.of(location));
+                fromBreakpoint.add(id);
+            } catch (RuntimeException invalid) { /* fallback folder */ }
         }
         if (LAUNCH.contains(tool) && !targets.containsKey(id)) {
             // The application the report file is named after: main class, or test class and method.
@@ -474,6 +490,7 @@ final class SessionReport {
         starts.remove(id);
         targets.remove(id);
         projects.remove(id);
+        fromBreakpoint.remove(id);
         ownBreakpoints.remove(id);
         launchOwner.values().removeIf(id::equals);
     }
@@ -572,6 +589,8 @@ final class SessionReport {
             // OPEN-66 (Ayan 28 Nov): "Waiting for a breakpoint", the page shows it as a waiting period.
             return reason.equals("TERMINATED") ? "Program ended without pausing"
                     : reason.equals("TIMEOUT") ? "Waiting for a breakpoint: none reached yet (program running)"
+                    // VS Code (fix round 1c): the wait ended early because the program printed that it is ready.
+                    : reason.equals("READY") ? "Waiting for a breakpoint: program ready, none reached yet"
                     : "Waited for a stop: none (" + reason + ")";
         }
         Map<String, Object> at = Json.obj(reply.get("location"));
@@ -704,7 +723,8 @@ final class SessionReport {
                     lines.add("");
                     lines.add("Result: " + result);
                 }
-                if (reply.get("projectLocation") != null) lines.add("Project folder: " + Json.str(reply.get("projectLocation")));
+                if (reply.get("projectLocation") != null && !BREAKPOINT_TOOLS.contains(tool))
+                    lines.add("Project folder: " + Json.str(reply.get("projectLocation")));
             }
         }
         return readerFirst(lines, technicalEnd, plainResult(tool, reply));

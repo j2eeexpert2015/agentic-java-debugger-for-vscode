@@ -1,4 +1,4 @@
-# Handoff for a new chat (4 Dec 2026)
+# Handoff for a new chat (5 Dec 2026)
 
 Read this file first, then [local-commands.md](local-commands.md) (every command Ayan runs, one line each), then
 [development.md](development.md) (how the extension works, its layers, what is not checked), [STATUS.md](../STATUS.md)
@@ -50,8 +50,24 @@ redirects the old address). The extension's name ("Agentic Debugger for Java") a
      `agenticDebugger.agentTools` (only `ours` works).
   8. 1b: exception breakpoints, JUnit (Maven/Gradle, debug and run, results), launch.json configurations, restart,
      step filters, several windows (endpoint files), GitHub Copilot (MCP provider, skill, agent file), Check Setup
-     lists other debugger servers and DebugMCP. Skill v0.2.0.
-- **Next:** Ayan's build and try-out of `vscode-1b-1` (commands in [local-commands.md](local-commands.md): 1a, 2a, 2b,
+     lists other debugger servers and DebugMCP. Skill v0.2.0 (v0.2.1 in 1c).
+- **5 Dec try-out** (`vscode-1b-2-full`, renamed folder): build and all tests pass. In Claude Code `vscode-debugger`
+  was first **disabled** (Claude then used `eclipse-debugger`); after Enable, `/mcp` showed 36 tools. Scenario 4 ran to
+  the root cause in 1:25 with our tools. Found: a 25 s wait before the app was ready, Check Setup saying "Connected"
+  for a disabled server, a dot instead of a tick on the port row, footer "build unknown".
+- **Delivery `vscode-1c-1.zip`** (5 Dec, fix round 1c, extension 1.1.2): `READY` from `wait_for_stop`, Check Setup
+  reads Claude's per-folder Disable from `~/.claude.json` (read only), ticks on the start rows, skill v0.2.1,
+  `try-out.cmd` prints the build stamp. **Not compiled or run by the author.** After installing, run Set Up again (new
+  jar and skill). Change list: [deliveries/vscode-1c-1.md](deliveries/vscode-1c-1.md).
+- **1c try-out (5 Dec):** run at 02:03 fine (READY worked, 1 min 42 s). Run at 10:55 right after a Windows restart:
+  the Java debugger needed ~3 min to resolve the main class; our start gave up at 115 s, the session came up anyway
+  but belonged to no investigation, so Resume was refused, the program stayed running after cleanup and the report
+  went to `~/.vscode-agentdebug/reports`.
+- **Delivery `vscode-1c-2.zip`** (5 Dec, extension 1.1.3): start waits 280 s, a late session is stopped again, the
+  report folder comes from the breakpoint's project when nothing was launched, locals read twice, "the debugger
+  cannot verify it", skill passes 0.2.1. **Not compiled or run by the author.** Change list:
+  [deliveries/vscode-1c-2.md](deliveries/vscode-1c-2.md).
+- **Before 1c:** Ayan's build and try-out of `vscode-1b-1` (commands in [local-commands.md](local-commands.md): 1a, 2a, 2b,
   then scenarios 1-4 with Claude, a JUnit scenario, an exception scenario, Copilot); then the fix round.
 - **Later:** conversation hooks (prompt, the agent's questions, your replies, `curl` in the report); the agent's state
   in the status bar; delivery 3 (tests, GitHub release); mode B (plan section 1.1).

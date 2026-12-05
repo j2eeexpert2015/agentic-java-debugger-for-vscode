@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.1.3 (preview, fix round 1c, second part)
+
+- A slow start no longer leaves an unowned program behind: the start waits up to 280 s (the agent gets
+  `BRIDGE_TIMEOUT` at 120 s and reads the result with `get_bridge_operation`), and a session that still arrives after
+  a failed start is stopped again. Before, Resume was refused on it ("Session is not associated with this
+  investigation") and it kept running after cleanup.
+- An investigation that launched nothing writes its report into the breakpoint's project, not the home folder.
+- `wait_for_stop` reads the local variables a second time when the first read times out.
+- The report says "the debugger cannot verify it" instead of "Eclipse cannot verify it".
+- The skill passes `vscode-debugger 0.2.1` as its version.
+
+## 1.1.2 (preview, fix round 1c)
+
+- `wait_for_stop` ends as soon as the program prints that it is ready (Spring Boot's "Started ..." line) during the
+  wait, with reason `READY` and a hint to send the request now, instead of waiting out its time. Skill v0.2.1 says so.
+- Check Setup sees Claude Code's per-folder **Disable** (`/mcp`) and says how to enable the server again; before, it
+  said "Connected".
+- The program start rows: "Web server listening on port N" and "Process N running" get a tick, not a dot.
+- `try-out.cmd` prints the build stamp's commit after the Maven build.
+
 ## 1.1.1 (preview 1b)
 
 - Exception breakpoints (in the agent's own programs; VS Code's exception settings are never changed).

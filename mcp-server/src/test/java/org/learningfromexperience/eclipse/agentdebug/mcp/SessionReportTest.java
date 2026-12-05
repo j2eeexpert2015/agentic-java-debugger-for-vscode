@@ -531,4 +531,51 @@ class SessionReportTest {
         assertEquals(ReportEvent.SKIPPED_GENERATED + "ConfirmationService$$Lambda.0x0000000091a8eef8 (line 33; it has no"
                 + " line numbers). The breakpoint stays in ConfirmationService.", lines.get(0));
     }
+
+    @Test
+    @DisplayName("SR-U21 VS Code: a wait that ended because the program became ready is still a waiting period")
+    void srU21() {
+        call("begin_debug_investigation", Map.of(), false, BEGIN);
+        call("start_java_application", Map.of("projectName", "p", "mainType", "a.Orders", "investigationId", "inv-1"), false,
+                "{\"status\":\"success\",\"launchName\":\"Orders\"}");
+        call("wait_for_stop", Map.of("launchName", "Orders", "timeoutSeconds", 30), false,
+                "{\"status\":\"success\",\"stopped\":false,\"reason\":\"READY\",\"ready\":\"Started Orders in 4.2 seconds\"}");
+        var last = captured.steps().get(captured.steps().size() - 1);
+        assertEquals("Waiting for a breakpoint: program ready, none reached yet", last.title());
+    }
+
+    @Test
+    @DisplayName("SR-U22 VS Code: without a launch, the report goes to the breakpoint's project; a later launch's folder wins")
+    void srU22(@org.junit.jupiter.api.io.TempDir java.nio.file.Path base) throws java.io.IOException {
+        java.nio.file.Path fromBreakpoint = java.nio.file.Files.createDirectories(base.resolve("bp-project"));
+        java.nio.file.Path fromLaunch = java.nio.file.Files.createDirectories(base.resolve("launch-project"));
+        Captured events = new Captured();
+        SessionReport session = new SessionReport(events, null, null, new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8));
+        String bpReply = "{\"status\":\"success\",\"projectName\":\"p\",\"created\":true,\"owner\":\"agent\",\"projectLocation\":"
+                + quoted(fromBreakpoint.toString()) + "}";
+
+        // The start failed (no reply with a folder): the breakpoint's project is used.
+        session.toolCalled("claude-code", "begin_debug_investigation", Map.of(), false, BEGIN, 5);
+        session.toolCalled("claude-code", "set_breakpoint", Map.of("typeName", "a.B", "lineNumber", 3, "investigationId", "inv-1"),
+                false, bpReply, 5);
+        session.toolCalled("claude-code", "start_java_application", Map.of("projectName", "p", "mainType", "a.App", "investigationId", "inv-1"),
+                true, "VS Code did not finish START_JAVA_APPLICATION within 120000 ms.", 120000);
+        assertFalse(events.steps().get(0).details().stream().anyMatch(l -> l.startsWith("Project folder:")),
+                "a breakpoint does not print the folder");
+        session.toolCalled("claude-code", "finish_debug_investigation", Map.of("investigationId", "inv-1"), false,
+                "{\"status\":\"success\",\"action\":\"CLEANUP\"}", 3);
+        var first = (ReportEvent.InvestigationFinished) events.events.get(events.events.size() - 1);
+        assertEquals(fromBreakpoint.resolve("debug-reports").toAbsolutePath().normalize(), first.reportFile().getParent());
+
+        // A launch names its own folder: that one wins.
+        session.toolCalled("claude-code", "begin_debug_investigation", Map.of(), false, BEGIN, 5);
+        session.toolCalled("claude-code", "set_breakpoint", Map.of("typeName", "a.B", "lineNumber", 3, "investigationId", "inv-1"),
+                false, bpReply, 5);
+        session.toolCalled("claude-code", "start_java_application", Map.of("projectName", "p", "mainType", "a.App", "investigationId", "inv-1"),
+                false, "{\"status\":\"success\",\"launchName\":\"App\",\"projectLocation\":" + quoted(fromLaunch.toString()) + "}", 900);
+        session.toolCalled("claude-code", "finish_debug_investigation", Map.of("investigationId", "inv-1"), false,
+                "{\"status\":\"success\",\"action\":\"CLEANUP\"}", 3);
+        var second = (ReportEvent.InvestigationFinished) events.events.get(events.events.size() - 1);
+        assertEquals(fromLaunch.resolve("debug-reports").toAbsolutePath().normalize(), second.reportFile().getParent());
+    }
 }

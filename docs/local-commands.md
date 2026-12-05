@@ -63,7 +63,7 @@ cd /d C:\All_GitHub_Desktop\agentic-java-debugger-for-vscode\extension && call n
 claude mcp get vscode-debugger
 ```
 
-**3b. Which skill is installed** (prints the line "skill v0.1.0 …").
+**3b. Which skill is installed** (prints the line "skill v0.2.1 …").
 ```
 findstr /c:"skill v" "%USERPROFILE%\.claude\skills\vscode-debugger\SKILL.md"
 ```

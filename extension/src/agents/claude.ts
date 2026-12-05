@@ -56,6 +56,40 @@ export function failedToConnect(entry: ClaudeEntry): boolean {
   return s.includes('failed') || s.includes('✗');
 }
 
+/** The same folder, whatever the separators, a trailing separator or (on Windows) the letter case. */
+function sameFolder(a: string, b: string, windows: boolean): boolean {
+  const norm = (s: string) => {
+    const t = s.trim().replace(/\\/g, '/').replace(/\/+$/, '');
+    return windows ? t.toLowerCase() : t;
+  };
+  return norm(a) === norm(b);
+}
+
+/**
+ * Where Claude Code has this server switched off. Claude's /mcp "Disable" is stored per folder in ~/.claude.json
+ * (projects[folder].disabledMcpServers), and "claude mcp get" still says "Connected" for it, so Check Setup reads
+ * that file (read only, never written). Returns "(all folders)" for a top-level list, then each workspace folder
+ * that has it off. Unreadable or unexpected content gives [] (Check Setup then says nothing about it).
+ */
+export function disabledFolders(claudeJson: string, folders: string[], windows: boolean, name = SERVER_NAME): string[] {
+  let data: unknown;
+  try { data = JSON.parse(claudeJson); } catch { return []; }
+  if (!data || typeof data !== 'object') return [];
+  const listed = (value: unknown) => Array.isArray(value) && value.includes(name);
+  const root = data as { disabledMcpServers?: unknown; projects?: unknown };
+  const result: string[] = [];
+  if (listed(root.disabledMcpServers)) result.push('(all folders)');
+  if (root.projects && typeof root.projects === 'object') {
+    for (const [key, value] of Object.entries(root.projects as Record<string, unknown>)) {
+      const project = value as { disabledMcpServers?: unknown } | null;
+      if (!project || !listed(project.disabledMcpServers)) continue;
+      const folder = folders.find((f) => sameFolder(f, key, windows));
+      if (folder && !result.includes(folder)) result.push(folder);
+    }
+  }
+  return result;
+}
+
 /** The arguments of "claude mcp add" for this launcher. */
 export function addArguments(launcher: string, windows: boolean): string[] {
   const base = ['mcp', 'add', '--transport', 'stdio', '--scope', 'user', SERVER_NAME, '--'];

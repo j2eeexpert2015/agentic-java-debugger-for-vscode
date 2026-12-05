@@ -30,6 +30,9 @@ echo try-out: 1/4 building the Java modules (report, mcp-server; no tests)
 pushd "%ROOT%" || exit /b 1
 call mvn -q clean package -DskipTests
 if errorlevel 1 ( popd & echo try-out: the Maven build failed & exit /b 1 )
+rem The build stamp the page footer shows ("unknown" means the build found no git commit in this folder).
+set "STAMP=report\target\classes\org\learningfromexperience\agentdebug\report\build-stamp.properties"
+if exist "%STAMP%" for /f "usebackq tokens=1,* delims==" %%a in ("%STAMP%") do if /i "%%a"=="commit" echo try-out: build stamp commit %%b
 popd
 
 echo try-out: 2/4 installing the extension's build tools (npm)

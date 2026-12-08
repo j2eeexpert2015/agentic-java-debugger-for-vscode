@@ -11,7 +11,7 @@ tool names are the same as in the Eclipse version.
 | Breakpoints | `set_breakpoint`, `set_conditional_breakpoint`, `set_tracepoint`, `remove_breakpoint`, `list_breakpoints` | `typeName` is the fully qualified class name; existing breakpoints are never changed |
 | Exception breakpoints | `set_exception_breakpoint`, `list_exception_breakpoints`, `remove_exception_breakpoint` | Only in the investigation's own programs; exact class; VS Code's own exception settings are not changed |
 | Start the program | `start_java_application`, `start_debug_session`, `restart_debug_session` | Inline configuration (launch.json is never written) or a saved one; `launchName` in the reply |
-| Tests | `start_junit_test`, `get_junit_results` | Through the module's Maven or Gradle build; `mode=run` without the debugger; `wait_for_stop` returns the result when a debug run ends |
+| Tests | `start_junit_test`, `get_junit_results` | `runner` ide (default, like the IDE's Debug Test, JUnit 5) or build (Maven/Gradle with the build's configuration); `mode=run` without the debugger; `wait_for_stop` returns the result when a debug run ends |
 | Wait for a stop | `wait_for_stop` | Reason, thread, top frames, locals in one call |
 | Look around | `get_debug_status`, `get_debug_threads`, `get_stack_frames`, `get_frame_variables`, `expand_frame_variable` | Read-only |
 | Run code | `evaluate_expression` | Runs in the program; `allowSideEffects=true` |

@@ -578,4 +578,20 @@ class SessionReportTest {
         var second = (ReportEvent.InvestigationFinished) events.events.get(events.events.size() - 1);
         assertEquals(fromLaunch.resolve("debug-reports").toAbsolutePath().normalize(), second.reportFile().getParent());
     }
+
+    @Test
+    @DisplayName("SR-U23 VS Code: start_junit_test names its runner and, for ide, the JUnit Platform and launcher")
+    void srU23() {
+        call("begin_debug_investigation", Map.of(), false, BEGIN);
+        call("start_junit_test", Map.of("projectName", "p", "typeName", "a.LoyaltyTest", "methodName", "", "investigationId", "inv-1"),
+                false, "{\"status\":\"success\",\"launchName\":\"Agentic JUnit - p - LoyaltyTest\",\"mode\":\"debug\","
+                        + "\"runner\":\"ide\",\"junitPlatform\":\"1.12.2\",\"junitLauncher\":\"1.12.2 (maven)\"}");
+        var ide = captured.steps().get(captured.steps().size() - 1);
+        assertTrue(ide.details().stream().anyMatch(l -> l.startsWith("Runner: ide") && l.contains("JUnit Platform 1.12.2")
+                && l.contains("launcher 1.12.2 (maven)")), ide.details().toString());
+        call("start_junit_test", Map.of("projectName", "p", "typeName", "a.LoyaltyTest", "methodName", "", "investigationId", "inv-1"),
+                false, "{\"status\":\"success\",\"launchName\":\"x\",\"runner\":\"build\",\"buildTool\":\"maven\"}");
+        var build = captured.steps().get(captured.steps().size() - 1);
+        assertTrue(build.details().contains("Runner: build (maven, with the build's own configuration)."), build.details().toString());
+    }
 }

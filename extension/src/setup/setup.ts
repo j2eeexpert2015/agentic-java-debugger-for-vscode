@@ -3,7 +3,7 @@
 // fine (Eclipse OPEN-69 rule) and names what to do otherwise.
 
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import * as vscode from 'vscode';
@@ -277,6 +277,24 @@ export class SetupManager {
     const tools = this.ctx.agentTools();
     if (tools === 'ours') good('Debugger tools for the agent: this extension\'s (agenticDebugger.agentTools = ours)');
     else bad(`agenticDebugger.agentTools = ${tools}: recording another tool layer comes in a later delivery; set it to "ours"`);
+    // JUnit runner (fix round 1d): which one start_junit_test uses, and what the ide runner needs.
+    const runner = vscode.workspace.getConfiguration('agenticDebugger').get<string>('junitRunner', 'ide');
+    if (runner === 'build') {
+      good('JUnit runner: build (Maven/Gradle with the build\'s own configuration; agenticDebugger.junitRunner)');
+    } else {
+      const launcherJar = join(this.ctx.extensionPath, 'server', 'agentic-junit-launcher.jar');
+      const bundledFolder = join(this.ctx.extensionPath, 'server', 'junit');
+      const bundled = existsSync(bundledFolder)
+        ? readdirSync(bundledFolder).map((n) => /^junit-platform-launcher-(.+)\.jar$/.exec(n)?.[1]).filter((v): v is string => !!v)
+        : [];
+      const redhat = vscode.extensions.getExtension('redhat.java');
+      if (!existsSync(launcherJar)) bad(`JUnit runner ide: the extension's launcher is missing (${launcherJar}); reinstall the extension`);
+      else if (!redhat) bad('JUnit runner ide needs "Language Support for Java by Red Hat" (test class path); or set agenticDebugger.junitRunner to build');
+      else {
+        good(`JUnit runner: ide (like the IDE's Debug Test; JUnit 5). Test class path from Red Hat Java `
+          + `${redhat.packageJSON?.version ?? ''}; bundled JUnit launchers ${bundled.join(', ') || 'none'}`);
+      }
+    }
     if (this.ctx.boundPort() !== this.ctx.port() && bridge.running) {
       info(`Port ${this.ctx.port()} belongs to another VS Code window; this window listens on ${this.ctx.boundPort()} and the `
         + 'agent reaches it through its endpoint file (an agent started in this window\'s folder)');

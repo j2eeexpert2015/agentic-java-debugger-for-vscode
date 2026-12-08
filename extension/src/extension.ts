@@ -54,7 +54,8 @@ export function activate(context: vscode.ExtensionContext): void {
   // control/: our tools (mode A).
   const breakpoints = new BreakpointService(context.workspaceState, (line) => log.info(line));
   const exceptions = new ExceptionBreakpoints((line) => log.info(line));
-  const junit = new JUnitRuns(sessions, steps, (line) => log.info(line));
+  const junit = new JUnitRuns(sessions, steps, (line) => log.info(line), context.extensionPath,
+    join(context.globalStorageUri.fsPath, 'junit-runs'));
   const operations = new Operations({ sessions, breakpoints, exceptions, junit, steps },
     { leaseMillis: () => Math.max(1, config().get<number>('investigationLeaseMinutes', 10)) * 60_000 },
     (line) => log.info(line), version);

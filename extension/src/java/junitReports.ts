@@ -12,6 +12,11 @@ export interface TestCase {
   seconds?: number;
   message?: string;
   trace?: string;
+  /** Exact values, when the runner knows them (the ide runner reads them from the assertion's exception). */
+  expected?: string;
+  actual?: string;
+  /** JUnit's display name (ide runner), e.g. "[2] 5, 10" for a parameterized invocation. */
+  displayName?: string;
 }
 
 function attribute(tag: string, name: string): string | undefined {
@@ -105,10 +110,14 @@ export function shortTrace(trace: string | undefined, frames: number): string | 
 /** One test in the reply: the Eclipse plugin's testJson fields. */
 export function testJson(t: TestCase): Record<string, unknown> {
   const out: Record<string, unknown> = { className: t.className, methodName: t.methodName, result: t.result };
+  if (t.displayName && t.displayName !== t.methodName && t.displayName !== `${t.methodName}()`) out.displayName = t.displayName;
   if (t.seconds !== undefined && t.seconds >= 0) out.seconds = t.seconds.toFixed(3);
+  if (t.result === 'SKIPPED' && t.message) out.message = t.message;
   if (t.result === 'FAILED' || t.result === 'ERROR') {
     out.message = t.message ?? '';
-    const [expected, actual] = expectedActual(t.message ?? t.trace);
+    const [parsedExpected, parsedActual] = expectedActual(t.message ?? t.trace);
+    const expected = t.expected ?? parsedExpected;
+    const actual = t.actual ?? parsedActual;
     if (expected !== undefined) out.expected = expected;
     if (actual !== undefined) out.actual = actual;
     const where = failureLocation(t.trace);

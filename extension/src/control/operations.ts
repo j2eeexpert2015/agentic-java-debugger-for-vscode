@@ -538,7 +538,9 @@ export class Operations implements vscode.Disposable {
     const investigation = this.investigations.require(required(p, 2));
     const old = this.launch(name);
     if (investigation.ownedLaunch() !== old) throw new BridgeError('Restart requires the investigation-owned launch');
-    if (old.kill) throw new BridgeError('A JUnit run cannot be restarted; start the test again with start_junit_test');
+    if (old.kill || this.junit.get(name)) {
+      throw new BridgeError('A JUnit run cannot be restarted; start the test again with start_junit_test');
+    }
     const base = { ...old.session.configuration } as vscode.DebugConfiguration;
     delete (base as Record<string, unknown>)[MARKER];
     const folder = old.session.workspaceFolder;
@@ -607,13 +609,37 @@ export class Operations implements vscode.Disposable {
         if (investigation.associated() !== null) throw new BridgeError('Investigation is already bound to a debug session');
       }
     }
+    const requestedRunner = optional(p, 6);
+    const runner = JUnitRuns.runner(requestedRunner);
+    if (runner === 'ide') {
+      // The test is the agent's own launch, like start_java_application (marker, late sessions stopped).
+      const prepared = await this.junit.prepareIde(projectName, typeName, methodName, mode, investigation?.id ?? null);
+      let session: JavaSession;
+      try {
+        session = await this.launchOwn(prepared.folder, prepared.configuration, prepared.what);
+      } catch (failure) {
+        this.junit.forget(prepared.run.launchName);
+        throw failure;
+      }
+      this.junit.attachIde(prepared.run, session);
+      if (investigation && mode === 'debug') {
+        investigation.recordLaunch(prepared.run.launchName, session, true);
+        this.exceptions.attach(session);
+      }
+      const launcher = prepared.run.launcher;
+      return ok({ launchName: prepared.run.launchName, projectName: prepared.run.projectName,
+        projectLocation: prepared.run.projectFolder, typeName, methodName, mode, resultsAvailable: true,
+        runner: 'ide', requestedRunner: requestedRunner?.trim() ? requestedRunner.trim().toLowerCase() : 'setting',
+        junitPlatform: launcher?.platform, junitLauncher: launcher ? `${launcher.version} (${launcher.source})` : undefined });
+    }
     const run = await this.junit.start(projectName, typeName, methodName, mode, investigation?.id ?? null);
     if (investigation && mode === 'debug' && run.session) {
       investigation.recordLaunch(run.launchName, run.session, true);
       this.exceptions.attach(run.session);
     }
     return ok({ launchName: run.launchName, projectName: run.projectName, projectLocation: run.projectFolder,
-      typeName, methodName, mode, resultsAvailable: true, buildTool: run.tool });
+      typeName, methodName, mode, resultsAvailable: true, runner: 'build',
+      requestedRunner: requestedRunner?.trim() ? requestedRunner.trim().toLowerCase() : 'setting', buildTool: run.tool });
   }
 
   private async junitResults(p: string[]): Promise<string> {

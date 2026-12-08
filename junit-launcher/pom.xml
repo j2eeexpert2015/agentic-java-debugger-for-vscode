@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  agentic-junit-launcher: the small JUnit runner of the extension's "ide" JUnit runner (fix round 1d, 5 Dec 2026).
+
+  It runs inside the project's own test JVM, started by VS Code's Java debugger with the project's test class path
+  (Red Hat Java's getClasspaths, scope "test"). It uses only the JUnit Platform Launcher API that is public and stable
+  since Platform 1.0 (LauncherFactory, LauncherDiscoveryRequestBuilder, DiscoverySelectors, TestExecutionListener),
+  compiled against the oldest Platform we support (1.8), and writes one JSON object per line to a results file the
+  extension reads. The project's own engines run the tests; this jar brings no engine.
+
+  The build also copies the junit-platform-launcher jars the extension bundles as the last choice when neither the
+  project nor the local Maven/Gradle caches have the launcher matching the project's JUnit Platform version
+  (target/junit-launchers; copied into the extension by extension/scripts/copy-assets.mjs). They are EPL-2.0.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>org.learningfromexperience</groupId>
+    <artifactId>agentic-junit-launcher</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+    <name>Agentic Debugger - JUnit launcher</name>
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- Runs in the user's test JVM, which may be older than ours. -->
+        <maven.compiler.release>8</maven.compiler.release>
+        <!-- The oldest JUnit Platform we compile against; the API used is unchanged since Platform 1.0. -->
+        <junit.platform.api>1.8.2</junit.platform.api>
+        <junit.jupiter.test>5.8.2</junit.jupiter.test>
+    </properties>
+
+    <dependencies>
+        <!-- Provided: the launcher used at run time comes from the project, the local caches or the bundled jars. -->
+        <dependency>
+            <groupId>org.junit.platform</groupId>
+            <artifactId>junit-platform-launcher</artifactId>
+            <version>${junit.platform.api}</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>${junit.jupiter.test}</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>agentic-junit-launcher</finalName>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.14.1</version>
+                <configuration>
+                    <compilerArgs>
+                        <!-- Newer JDKs warn that release 8 is old; that is intended here. -->
+                        <arg>-Xlint:-options</arg>
+                    </compilerArgs>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.5.4</version>
+            </plugin>
+            <!-- The bundled launchers: one per JUnit Platform minor version 1.10 to 1.14 (JUnit 5.10 to 5.14). -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <version>3.8.1</version>
+                <executions>
+                    <execution>
+                        <id>bundled-launchers</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>copy</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>${project.build.directory}/junit-launchers</outputDirectory>
+                            <artifactItems>
+                                <artifactItem>
+                                    <groupId>org.junit.platform</groupId>
+                                    <artifactId>junit-platform-launcher</artifactId>
+                                    <version>1.10.5</version>
+                                </artifactItem>
+                                <artifactItem>
+                                    <groupId>org.junit.platform</groupId>
+                                    <artifactId>junit-platform-launcher</artifactId>
+                                    <version>1.11.4</version>
+                                </artifactItem>
+                                <artifactItem>
+                                    <groupId>org.junit.platform</groupId>
+                                    <artifactId>junit-platform-launcher</artifactId>
+                                    <version>1.12.2</version>
+                                </artifactItem>
+                                <artifactItem>
+                                    <groupId>org.junit.platform</groupId>
+                                    <artifactId>junit-platform-launcher</artifactId>
+                                    <version>1.13.4</version>
+                                </artifactItem>
+                                <artifactItem>
+                                    <groupId>org.junit.platform</groupId>
+                                    <artifactId>junit-platform-launcher</artifactId>
+                                    <version>1.14.1</version>
+                                </artifactItem>
+                            </artifactItems>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

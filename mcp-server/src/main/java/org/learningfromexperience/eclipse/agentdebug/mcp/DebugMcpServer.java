@@ -372,9 +372,17 @@ public class DebugMcpServer {
                 + "its outcome - use it only when the failing test or the failure is not known yet. In debug mode, "
                 + "wait_for_stop returns the test result when the run ends. "
                 + "Requires Eclipse JUnit launch integration; methodName may be empty for class launch. "
-                + "Returns launchName and does not overwrite user launch configurations.",
+                + "Returns launchName and does not overwrite user launch configurations. "
+                // VS Code (fix round 1d): two runners.
+                + "runner (VS Code only; default from the user's setting, normally ide): ide runs the test the way "
+                + "the IDE's Debug Test does, in the project's test JVM, so the build's tag filters (Surefire "
+                + "excludedGroups, Gradle excludeTags) do not apply; JUnit 5. build runs it through Maven or Gradle "
+                + "with the build's own configuration, so a test the build excludes does not run (reply code "
+                + "NO_TESTS). Neither is switched automatically: if ide fails (e.g. JUNIT4_ONLY, "
+                + "JUNIT_LAUNCHER_NOT_FOUND) ask for runner=build yourself if that fits the task.",
                 Map.of("projectName",str(), "typeName",str(),"methodName",str(),"investigationId",str(),
-                        "mode",Map.of("type","string","enum",List.of("debug","run"))),
+                        "mode",Map.of("type","string","enum",List.of("debug","run")),
+                        "runner",Map.of("type","string","enum",List.of("ide","build"))),
                 List.of("projectName","typeName","methodName"),
                 a -> {
                     // OPEN-25: the mode follows the (possibly empty) investigation ID, so old plugins see no change
@@ -382,10 +390,17 @@ public class DebugMcpServer {
                     String mode = a.get("mode") == null ? "debug" : stringAllowEmpty(a,"mode").strip().toLowerCase(java.util.Locale.ROOT);
                     if (!mode.isEmpty() && !mode.equals("debug") && !mode.equals("run"))
                         throw new IllegalArgumentException("mode must be debug or run");
+                    String runner = a.get("runner") == null ? "" : stringAllowEmpty(a,"runner").strip().toLowerCase(java.util.Locale.ROOT);
+                    if (!runner.isEmpty() && !runner.equals("ide") && !runner.equals("build"))
+                        throw new IllegalArgumentException("runner must be ide or build");
                     String id = ownedId(a);
-                    return "START_JUNIT_TEST " + enc(arg(a,"projectName")) + " " + enc(arg(a,"typeName"))
-                            + " " + enc(stringAllowEmpty(a,"methodName"))
-                            + (mode.equals("run") ? (id.isEmpty() ? " " : id) + " " + enc("RUN") : id);
+                    String head = "START_JUNIT_TEST " + enc(arg(a,"projectName")) + " " + enc(arg(a,"typeName"))
+                            + " " + enc(stringAllowEmpty(a,"methodName"));
+                    // VS Code (fix round 1d): the runner is the 6th argument, so the ID and mode are always sent then.
+                    if (!runner.isEmpty())
+                        return head + (id.isEmpty() ? " " : id) + " " + enc(mode.equals("run") ? "RUN" : "DEBUG")
+                                + " " + enc(runner);
+                    return head + (mode.equals("run") ? (id.isEmpty() ? " " : id) + " " + enc("RUN") : id);
                 }));
         allTools.add(bridgeTool("get_junit_results",
                 "Read the result of a JUnit run started with start_junit_test (the same results as Eclipse's JUnit "

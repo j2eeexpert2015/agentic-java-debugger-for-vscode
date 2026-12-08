@@ -67,6 +67,17 @@ redirects the old address). The extension's name ("Agentic Debugger for Java") a
   report folder comes from the breakpoint's project when nothing was launched, locals read twice, "the debugger
   cannot verify it", skill passes 0.2.1. **Not compiled or run by the author.** Change list:
   [deliveries/vscode-1c-2.md](deliveries/vscode-1c-2.md).
+- **1c-2 tried (5 Dec):** build and all tests pass (53 unit tests); scenario 4 clean (v7 report, 2 min 11 s, READY,
+  report in the project, skill 0.2.1). Scenario 5 (JUnit) with the Maven runner ran 0 tests: the demo's parent pom has
+  `<excludedGroups>demo-failing</excludedGroups>` and the test is tagged so ("run from the IDE only").
+- **JUnit runner decision (5 Dec):** question to ChatGPT and its research, reviewed in the project doc
+  `claude/vscode-junit-runner-review.md`: our own small launcher through public APIs first (R1); the Test Runner's
+  internal commands (R2) only if the proof of concept fails; no automatic switch between runners. Ayan: JUnit 5 is
+  the important part.
+- **Delivery `vscode-1d-1.zip`** (5 Dec, extension 1.1.4): `agenticDebugger.junitRunner` ide/build, `runner`
+  argument, new module `junit-launcher`, bundled launchers 1.10–1.14, build runner `NO_TESTS`, Check Setup line, skill
+  v0.2.2. **Not compiled or run by the author** (Maven Central was not reachable from the author's sandbox, so the
+  bundled launcher versions are unchecked). Change list: [deliveries/vscode-1d-1.md](deliveries/vscode-1d-1.md).
 - **Before 1c:** Ayan's build and try-out of `vscode-1b-1` (commands in [local-commands.md](local-commands.md): 1a, 2a, 2b,
   then scenarios 1-4 with Claude, a JUnit scenario, an exception scenario, Copilot); then the fix round.
 - **Later:** conversation hooks (prompt, the agent's questions, your replies, `curl` in the report); the agent's state

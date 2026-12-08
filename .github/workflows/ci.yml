@@ -34,7 +34,7 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Java modules with their unit tests (report, mcp-server)
+      - name: Java modules with their unit tests (report, mcp-server, junit-launcher)
         shell: pwsh
         run: mvn -B -ntp clean package
 
@@ -53,6 +53,8 @@ jobs:
           npm run package
           npx vsce ls | Tee-Object -Variable files
           if (-not ($files -match 'server[\\/]agentic-debugger-mcp\.jar')) { throw 'The .vsix has no MCP server jar' }
+          if (-not ($files -match 'server[\\/]agentic-junit-launcher\.jar')) { throw 'The .vsix has no JUnit launcher jar' }
+          if (-not ($files -match 'server[\\/]junit[\\/]junit-platform-launcher-1\.14')) { throw 'The .vsix has no bundled JUnit Platform launchers' }
           if ($files -match '(^|[\\/])src[\\/]') { throw 'Sources leaked into the .vsix' }
 
       - name: Keep the .vsix

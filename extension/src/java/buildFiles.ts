@@ -3,7 +3,7 @@
 // imports, unit-tested without VS Code.
 
 import { existsSync, readFileSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, normalize } from 'node:path';
 
 export type BuildTool = 'maven' | 'gradle';
 
@@ -97,4 +97,40 @@ export function reportFolders(tool: BuildTool, module: string): string[] {
 export function listeningPort(line: string): number | undefined {
   const match = /Listening for transport dt_socket at address:\s*(?:[\w.\-]+:)?(\d+)/.exec(line);
   return match ? Number(match[1]) : undefined;
+}
+
+/**
+ * Why a build may have run no test (build mode, fix round 1d): tag and group filters written in the module's build
+ * files and its parents' (Surefire/Failsafe excludedGroups and groups, Gradle excludeTags and includeTags). Each hint
+ * names the file. Pure: the caller reads the files.
+ */
+export function testFilterHints(files: { path: string; text: string }[]): string[] {
+  const hints: string[] = [];
+  const add = (path: string, what: string) => {
+    const hint = `${what} in ${path}`;
+    if (!hints.includes(hint)) hints.push(hint);
+  };
+  for (const { path, text } of files) {
+    const plain = text.replace(/<!--[\s\S]*?-->/g, '');
+    for (const m of plain.matchAll(/<excludedGroups>\s*([^<]+?)\s*<\/excludedGroups>/g)) add(path, `excludedGroups ${m[1]}`);
+    for (const m of plain.matchAll(/<groups>\s*([^<]+?)\s*<\/groups>/g)) add(path, `groups ${m[1]} (only these run)`);
+    for (const m of plain.matchAll(/excludeTags\s*\(?\s*([^)\n]+)\)?/g)) add(path, `excludeTags ${m[1].trim()}`);
+    for (const m of plain.matchAll(/includeTags\s*\(?\s*([^)\n]+)\)?/g)) add(path, `includeTags ${m[1].trim()} (only these run)`);
+  }
+  return hints;
+}
+
+/** The build files that configure a module's tests: its own and its parent folders' up to the workspace folder. */
+export function buildFilesUpwards(module: string, stopAt: string | undefined): string[] {
+  const names = ['pom.xml', 'build.gradle', 'build.gradle.kts'];
+  const out: string[] = [];
+  let folder = module;
+  for (let i = 0; i < 8; i++) {
+    for (const name of names) out.push(join(folder, name));
+    if (stopAt && normalize(folder) === normalize(stopAt)) break;
+    const parent = dirname(folder);
+    if (parent === folder) break;
+    folder = parent;
+  }
+  return out;
 }

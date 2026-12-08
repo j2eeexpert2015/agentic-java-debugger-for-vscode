@@ -14,6 +14,7 @@ only read and copied from, **never changed** from here (Ayan, 30 Nov 2026).
 |---|---|---|
 | `report/` | Event model, Agent Activity page (`activity-app.js` / `.css`), HTML report | Copy of the Eclipse repo's `report`, synced to main `0b75092` (4 Dec); local changes in [report/ORIGIN.md](../report/ORIGIN.md) |
 | `mcp-server/` | The MCP server the agent starts | Copy of the Eclipse repo's `mcp-server`, same sync; local changes in [mcp-server/ORIGIN.md](../mcp-server/ORIGIN.md) |
+| `junit-launcher/` | The small JUnit runner of the "ide" JUnit runner (Java 8, JUnit Platform Launcher API), and the bundled `junit-platform-launcher` jars 1.10–1.14 | Our own (fix round 1d); copied into `extension/server/` by `copy-assets.mjs` |
 | `extension/` | The VS Code extension (TypeScript) | New |
 | `extension/skill/references/` | Debugging strategies of the skill | Copy of the Eclipse skill's references (same commit) |
 | `docs/`, `STATUS.md` | This repository's docs and tracking | New |

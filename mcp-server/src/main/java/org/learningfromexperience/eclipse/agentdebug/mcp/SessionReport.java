@@ -764,9 +764,7 @@ final class SessionReport {
                     : Boolean.TRUE.equals(reply.get("createdConfiguration"))
                     ? "Started a new JVM in debug mode with a new launch configuration."
                     : "Started a new JVM in debug mode with the existing launch configuration.");
-            case "start_junit_test" -> List.of(runMode(reply) || "run".equals(Json.str(reply.get("mode")))
-                    ? "Ran the test in a new JVM without the debugger, to read its result."
-                    : "Started the test in a new JVM in debug mode.");
+            case "start_junit_test" -> junitDetails(reply);
             case "start_debug_session" -> List.of(Boolean.TRUE.equals(reply.get("reused"))
                     ? "The launch was already running in debug mode; the agent attached to it."
                     : "Started the saved launch configuration in debug mode.");
@@ -921,6 +919,26 @@ final class SessionReport {
     }
 
     /** org.example.OrderService -> OrderService (inner classes and generics kept as they are). */
+    /** start_junit_test: how it ran; in VS Code (fix round 1d) also which runner and JUnit launcher. */
+    private static List<String> junitDetails(Map<String, Object> reply) {
+        List<String> lines = new ArrayList<>();
+        lines.add(runMode(reply) || "run".equals(Json.str(reply.get("mode")))
+                ? "Ran the test in a new JVM without the debugger, to read its result."
+                : "Started the test in a new JVM in debug mode.");
+        String runner = Json.str(reply.get("runner"));
+        if ("ide".equals(runner)) {
+            String platform = Json.str(reply.get("junitPlatform"));
+            String launcher = Json.str(reply.get("junitLauncher"));
+            lines.add("Runner: ide (like the IDE's Debug Test; the build's tag filters do not apply)"
+                    + (platform != null ? ", JUnit Platform " + platform : "")
+                    + (launcher != null ? ", launcher " + launcher : "") + ".");
+        } else if ("build".equals(runner)) {
+            String tool = Json.str(reply.get("buildTool"));
+            lines.add("Runner: build (" + (tool == null ? "the build tool" : tool) + ", with the build's own configuration).");
+        }
+        return lines;
+    }
+
     /** OPEN-25: start_junit_test with mode=run (the test ran without the debugger). */
     static boolean runMode(Map<String, Object> args) {
         return "run".equalsIgnoreCase(Json.str(args.get("mode")));

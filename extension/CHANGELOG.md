@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.1.4 (preview, fix round 1d: JUnit runners)
+
+- New setting `agenticDebugger.junitRunner` and `start_junit_test` argument `runner`:
+  - **ide** (default): the test runs like the IDE's Debug Test, in the project's own test JVM with its test class path
+    (Red Hat Java's public `getClasspaths`), started by VS Code's Java debugger as the agent's own launch, with a small
+    launcher of ours (`server/agentic-junit-launcher.jar`). The build's tag filters (Surefire `excludedGroups`, Gradle
+    `excludeTags`) do not apply. JUnit 5 (Platform 1.x): classes, methods, parameterized and repeated tests, `@Nested`.
+    The matching `junit-platform-launcher` comes from the project, the local Maven repository, the Gradle cache, or the
+    launchers bundled for Platform 1.10 to 1.14; nothing is downloaded. Results come from a JSON-lines file, with exact
+    expected and actual values. Your `java.test.config` is used (read only).
+  - **build**: Maven Surefire or Gradle, as before.
+  - Never switched automatically; a failed ide start names the reason (`JUNIT4_ONLY`, `JUNIT6_NOT_SUPPORTED`,
+    `JUNIT_LAUNCHER_NOT_FOUND`, `JAVA_NOT_READY`, `CLASSPATH_FAILED`).
+- Build runner: a build that runs no test ends the start at once with `NO_TESTS` and the tag or group filters found in
+  the build files, instead of waiting for the debugger.
+- Check Setup shows the JUnit runner, Red Hat Java's version and the bundled launchers.
+- Skill v0.2.2 explains the two runners.
+
 ## 1.1.3 (preview, fix round 1c, second part)
 
 - A slow start no longer leaves an unowned program behind: the start waits up to 280 s (the agent gets

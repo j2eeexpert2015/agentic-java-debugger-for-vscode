@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Agentic Debugger for Java (VS Code): builds the two Java modules the extension ships.
+  Agentic Debugger for Java (VS Code): builds the three Java modules the extension ships.
   report      - event model, Agent Activity page, HTML report (copied from agentic-debugger-for-eclipse, 30 Nov 2026)
   mcp-server  - the MCP server the agent starts (copied from agentic-debugger-for-eclipse, with the VS Code additions)
+  junit-launcher - the small JUnit runner of the "ide" JUnit runner, plus the bundled junit-platform-launcher jars
   The extension itself (extension/) is built with npm; extension/scripts/try-out.cmd runs both.
 -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
@@ -19,5 +20,6 @@
     <modules>
         <module>report</module>
         <module>mcp-server</module>
+        <module>junit-launcher</module>
     </modules>
 </project>
